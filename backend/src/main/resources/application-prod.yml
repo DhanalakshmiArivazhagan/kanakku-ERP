@@ -1,0 +1,11 @@
+spring:
+  flyway:
+    clean-disabled: true
+
+app:
+  otp:
+    provider: ${APP_OTP_PROVIDER:disabled}
+  security:
+    demo-auth-enabled: false
+  billing:
+    sandbox-enabled: false

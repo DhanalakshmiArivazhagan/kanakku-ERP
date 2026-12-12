@@ -1,0 +1,38 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:mariadb://localhost:3306/kanakku_test_db}
+    username: ${TEST_DB_USERNAME:root}
+    password: ${TEST_DB_PASSWORD:}
+    driver-class-name: org.mariadb.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    baseline-version: 0
+    validate-on-migrate: true
+    clean-disabled: false
+
+app:
+  database:
+    name: kanakku_test_db
+  otp:
+    provider: test
+    pepper: test-only-otp-pepper-32-chars-minimum
+  security:
+    demo-auth-enabled: true
+  pii:
+    active-key-version: 1
+    key-v1: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+  storage:
+    provider: local
+    local-dir: ./target/test-storage
+  billing:
+    sandbox-enabled: true
+    razorpay-key-id: rzp_test_placeholder
+    razorpay-key-secret: test_secret_for_signature_unit_tests
+    razorpay-webhook-secret: test_webhook_secret_for_hmac

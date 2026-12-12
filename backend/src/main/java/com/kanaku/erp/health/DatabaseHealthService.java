@@ -4,9 +4,7 @@ import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.util.Locale;
-
 import javax.sql.DataSource;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -33,8 +31,19 @@ public class DatabaseHealthService {
             String version = metaData.getDatabaseProductName() + " " + metaData.getDatabaseProductVersion();
             String databaseName = resolveDatabaseName(connection);
 
-            int tableCount = countTables(metaData, databaseName);
-            return HealthResponse.up(databaseName, version, tableCount);
+            int totalTables = 0;
+            int appTables = 0;
+            try (ResultSet rs = metaData.getTables(databaseName, null, "%", new String[]{"TABLE"})) {
+                while (rs.next()) {
+                    String name = rs.getString("TABLE_NAME");
+                    if (name == null || name.isBlank()) continue;
+                    totalTables++;
+                    if (!"flyway_schema_history".equalsIgnoreCase(name.trim())) {
+                        appTables++;
+                    }
+                }
+            }
+            return HealthResponse.up(databaseName, version, totalTables, appTables);
         } catch (Exception ex) {
             log.warn("Database health check failed: {}", ex.getClass().getSimpleName());
             return HealthResponse.down(EXPECTED_DATABASE, "Database connection failed. Check local DB service, credentials, and configuration.");
@@ -48,25 +57,7 @@ public class DatabaseHealthService {
                 return catalog;
             }
         } catch (Exception ignored) {
-            // Fall back to configured name.
         }
         return configuredDatabaseName;
-    }
-
-    private int countTables(DatabaseMetaData metaData, String databaseName) throws Exception {
-        int count = 0;
-        try (ResultSet rs = metaData.getTables(databaseName, null, "%", new String[] {"TABLE"})) {
-            while (rs.next()) {
-                String name = rs.getString("TABLE_NAME");
-                if (name == null) {
-                    continue;
-                }
-                String lower = name.toLowerCase(Locale.ROOT);
-                if (!lower.isEmpty()) {
-                    count++;
-                }
-            }
-        }
-        return count;
     }
 }

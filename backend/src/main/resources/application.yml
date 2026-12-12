@@ -1,6 +1,8 @@
 ﻿spring:
   application:
     name: kanaku-erp-backend
+  profiles:
+    default: dev
 
   datasource:
     url: ${DB_URL:jdbc:mariadb://localhost:3306/kanakku_db}
@@ -14,9 +16,6 @@
     hibernate:
       ddl-auto: none
     open-in-view: false
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.MariaDBDialect
 
   sql:
     init:
@@ -28,9 +27,18 @@
     baseline-on-migrate: true
     baseline-version: 0
     validate-on-migrate: true
+    clean-disabled: true
+
+  servlet:
+    multipart:
+      max-file-size: 15MB
+      max-request-size: 20MB
 
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
+  error:
+    include-stacktrace: never
+    include-message: never
 
 management:
   endpoints:
@@ -40,3 +48,44 @@ management:
   endpoint:
     health:
       show-details: never
+
+app:
+  database:
+    name: ${DB_NAME:kanakku_db}
+  cors:
+    allowed-origins: ${APP_CORS_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
+  jwt:
+    issuer: ${JWT_ISSUER:kanaku-erp}
+    access-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:900}
+    refresh-ttl-days: ${JWT_REFRESH_TTL_DAYS:30}
+    private-key-pem: ${JWT_PRIVATE_KEY_PEM:}
+    public-key-pem: ${JWT_PUBLIC_KEY_PEM:}
+    key-id: ${JWT_KEY_ID:kanaku-v1}
+  otp:
+    provider: ${APP_OTP_PROVIDER:test}
+    pepper: ${OTP_PEPPER:dev-only-kanaku-otp-pepper-change-in-prod}
+    ttl-seconds: ${OTP_TTL_SECONDS:300}
+    cooldown-seconds: ${OTP_COOLDOWN_SECONDS:30}
+    max-attempts: ${OTP_MAX_ATTEMPTS:5}
+    rate-limit-per-window: ${OTP_RATE_LIMIT:5}
+    rate-limit-window-seconds: ${OTP_RATE_WINDOW_SECONDS:600}
+    sms-webhook-url: ${SMS_PROVIDER_URL:}
+    sms-api-key: ${SMS_PROVIDER_API_KEY:}
+    sms-sender-id: ${SMS_SENDER_ID:KANAKU}
+  security:
+    staff-max-failed-attempts: ${STAFF_MAX_FAILED_ATTEMPTS:5}
+    staff-lockout-minutes: ${STAFF_LOCKOUT_MINUTES:15}
+    demo-auth-enabled: ${DEMO_AUTH_ENABLED:true}
+  pii:
+    active-key-version: ${PII_ACTIVE_KEY_VERSION:1}
+    key-v1: ${PII_KEY_V1:}
+  storage:
+    provider: ${APP_STORAGE_PROVIDER:local}
+    local-dir: ${STORAGE_LOCAL_DIR:./storage-uploads}
+    max-size-bytes: ${STORAGE_MAX_BYTES:15728640}
+  billing:
+    sandbox-enabled: ${BILLING_SANDBOX_ENABLED:true}
+    razorpay-key-id: ${RAZORPAY_KEY_ID:}
+    razorpay-key-secret: ${RAZORPAY_KEY_SECRET:}
+    razorpay-webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+    razorpay-base-url: ${RAZORPAY_BASE_URL:https://api.razorpay.com/v1}

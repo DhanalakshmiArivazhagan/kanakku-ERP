@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    url: jdbc:tc:mariadb:10.4.32:///kanakku_tc_db
+    driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
+  flyway:
+    enabled: true
+    clean-disabled: false
+app:
+  database:
+    name: kanakku_tc_db

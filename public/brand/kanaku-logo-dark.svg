@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="144" viewBox="0 0 560 144" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Kanaku — vessel accounts</title>
+  <g fill="#26D6C1">
+    <path d="M20 30a10 10 0 0 1 10-10h10v100H20V30Z"/>
+    <path d="m39 70 45-50h27L52 85 39 70Z"/>
+    <path d="M39 82c27-24 47 32 83 2v23c-36 26-58-28-83-8V82Z"/>
+  </g>
+  <g fill="#F0F5FA">
+    <path d="m72 64 48-10-12 21H83L72 64Z"/>
+    <path d="M87 44h12v14H87zM91 34h4v10h-4z"/>
+  </g>
+  <g stroke="#F0F5FA" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M170 42v60m2-28 34-32m-26 25 28 35"/>
+    <path d="M264 64v38m0-19a19 19 0 1 1-38 0 19 19 0 0 1 38 0Z"/>
+    <path d="M287 102V64m0 18c0-25 38-25 38 0v20"/>
+    <path d="M386 64v38m0-19a19 19 0 1 1-38 0 19 19 0 0 1 38 0Z"/>
+    <path d="M410 42v60m2-21 26-17m-19 12 23 26"/>
+    <path d="M463 64v21c0 25 38 25 38 0V64m0 21v17"/>
+  </g>
+</svg>

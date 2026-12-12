@@ -1,0 +1,43 @@
+node_modules/
+.next/
+out/
+dist/
+build/
+.cache/
+.env*
+next-env.d.ts
+*.tsbuildinfo
+*-debug.log*
+logs/
+*.log
+.claude-replay.*
+.figma/runtime/
+.tmp-*
+/.figma/design-context/
+
+# Platform-managed agentplat state, not project source. In the
+# client-initiated single-repo workspace layout (make's `Path: "."` spec) the
+# repo root IS the workspace root, so these land inside this repo rather than
+# beside it.
+/.plugins/
+/.opencode-skills/
+
+# IDE & OS
+.vscode/
+.idea/
+*.iml
+
+# Backend build & logs
+backend/target/
+backend/*.log
+
+# Flutter / Android secrets & build artifacts
+mobile/build/
+mobile/.dart_tool/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/android/app/debug/
+mobile/android/app/release/
+mobile/android/key.properties
+*.jks
+*.keystore

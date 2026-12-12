@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Kanaku vessel K symbol</title>
+  <g fill="#26D6C1">
+    <path d="M20 30a10 10 0 0 1 10-10h10v100H20V30Z"/>
+    <path d="m39 70 45-50h27L52 85 39 70Z"/>
+    <path d="M39 82c27-24 47 32 83 2v23c-36 26-58-28-83-8V82Z"/>
+  </g>
+  <g fill="#F0F5FA">
+    <path d="m72 64 48-10-12 21H83L72 64Z"/>
+    <path d="M87 44h12v14H87zM91 34h4v10h-4z"/>
+  </g>
+</svg>

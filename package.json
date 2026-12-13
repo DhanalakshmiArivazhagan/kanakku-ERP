@@ -75,7 +75,7 @@
     "node": ">=24.22.1",
     "pnpm": "^9 || ^10 || ^11"
   },
-  "name": "@figma/my-make-file",
+  "name": "kanaku-erp",
   "pnpm": {
     "onlyBuiltDependencies": [
       "sharp",

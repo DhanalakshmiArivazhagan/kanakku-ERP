@@ -6,6 +6,13 @@ export const homeCopy = {
   ml: { name: "കണക്ക്", overview: "അവലോകനം", tagline: "നിങ്ങളുടെ കടൽ വ്യാപാരത്തിന്റെ കണക്ക്" },
 } satisfies Record<Language, { name: string; overview: string; tagline: string }>;
 
+export function hasSavedLanguage(): boolean {
+  try {
+    const value = localStorage.getItem("kanaku_language");
+    return value === "en" || value === "ta" || value === "ml";
+  } catch { return false; }
+}
+
 export function readLanguage(): Language {
   try {
     const value = localStorage.getItem("kanaku_language");

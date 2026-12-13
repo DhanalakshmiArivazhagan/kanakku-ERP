@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Anchor, ArrowUpRight, Check, Copy, Gift, Receipt, ShieldCheck, X } from "lucide-react";
-import { getSession } from "../lib/db";
+import { confirmSandboxSubscriptionApi, getSession, loadSubscriptionAccount, validateSubscriptionCoupon } from "../lib/db";
 import { ANNUAL_BOAT_PRICE, confirmSandboxSubscription, discountAmount, findOffer, money, readSubscription, type Discount, type SubscriptionStore } from "../lib/subscription";
 import type { Vessel } from "./types";
 import { downloadBrandedPDF } from "../lib/reportPdf";
 
 export function Subscription({ vessel }: { vessel: Vessel }) {
-  const ownerId = getSession()?.user_id ?? "demo";
+  const session = getSession();
+  const ownerId = session?.user_id ?? "demo";
+  const hasBackendAuth = Boolean(session?.access_token && /^\d+$/.test(vessel.id));
   const [initial] = useState(() => { try { return { store: readSubscription(ownerId), error: "" }; } catch { return { store: null, error: "Subscription storage could not be opened. Existing records have not been changed." }; } });
   const [store, setStore] = useState<SubscriptionStore | null>(initial.store);
   const [error, setError] = useState(initial.error);
@@ -17,20 +19,77 @@ export function Subscription({ vessel }: { vessel: Vessel }) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!hasBackendAuth) return;
+    let cancelled = false;
+    loadSubscriptionAccount().then(acc => {
+      if (cancelled || !acc) return;
+      setStore({
+        referralCode: acc.referralCode,
+        receipts: acc.subscriptions.map(s => ({
+          id: String(s.id),
+          vesselId: String(s.vesselId),
+          vesselName: s.vesselNameSnapshot,
+          createdAt: s.startsAt,
+          startsAt: s.startsAt,
+          expiresAt: s.expiresAt,
+          subtotal: Number(s.subtotal),
+          discount: Number(s.discount),
+          total: Number(s.total),
+          code: s.code ?? undefined,
+          mode: "sandbox",
+        })),
+      });
+    });
+    return () => { cancelled = true; };
+  }, [hasBackendAuth, vessel.id]);
+
   const active = store?.receipts.find(item => item.vesselId === vessel.id && new Date(item.expiresAt).getTime() > Date.now());
   const discount = discountAmount(offer);
   const date = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   const field = "w-full min-w-0 rounded-xl border border-white/15 bg-[#0A1628] px-3 py-3 text-sm text-white outline-none focus:border-teal-300 focus:ring-1 focus:ring-teal-300";
-  const apply = () => {
+  const apply = async () => {
+    if (hasBackendAuth) {
+      try {
+        const res = await validateSubscriptionCoupon(code);
+        setOffer({ code: res.code, kind: res.kind as "percent" | "fixed", value: Number(res.value) });
+        setError(""); setConfirmed(false);
+      } catch (e) {
+        setOffer(undefined); setError(e instanceof Error ? e.message : "Could not check code.");
+      }
+      return;
+    }
     try { setOffer(findOffer(code, ownerId)); setError(""); setConfirmed(false); }
     catch (e) { setOffer(undefined); setError(e instanceof Error ? e.message : "Could not check code."); }
   };
-  const confirm = () => {
+  const confirm = async () => {
     if (!confirmed || busy || !store) return;
     setBusy(true);
     try {
-      const next = confirmSandboxSubscription(ownerId, vessel, offer?.code);
-      setStore(next); setNotice("Demo subscription saved. No money was charged."); setError(""); setConfirmed(false);
+      if (hasBackendAuth) {
+        const sub = await confirmSandboxSubscriptionApi(vessel.id, offer?.code);
+        setStore(prev => prev ? {
+          ...prev,
+          receipts: [{
+            id: String(sub.id),
+            vesselId: String(sub.vesselId),
+            vesselName: sub.vesselNameSnapshot,
+            createdAt: sub.startsAt,
+            startsAt: sub.startsAt,
+            expiresAt: sub.expiresAt,
+            subtotal: Number(sub.subtotal),
+            discount: Number(sub.discount),
+            total: Number(sub.total),
+            code: sub.code ?? undefined,
+            mode: "sandbox",
+          }, ...prev.receipts],
+        } : prev);
+        setNotice("Sandbox subscription saved to server. No money was charged."); setError(""); setConfirmed(false);
+      } else {
+        const next = confirmSandboxSubscription(ownerId, vessel, offer?.code);
+        setStore(next); setNotice("Demo subscription saved. No money was charged."); setError(""); setConfirmed(false);
+      }
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save demo subscription."); }
     finally { setBusy(false); }
   };

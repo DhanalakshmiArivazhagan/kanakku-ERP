@@ -10,8 +10,11 @@ public class OtpChallengeEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "phone_e164", nullable = false, length = 20)
+    @Column(name = "phone_e164", length = 20)
     private String phoneE164;
+
+    @Column(name = "email", length = 255)
+    private String email;
 
     @Column(name = "realm", nullable = false, length = 16)
     private String realm;
@@ -19,10 +22,13 @@ public class OtpChallengeEntity {
     @Column(name = "purpose", nullable = false, length = 16)
     private String purpose = "login";
 
-    @Column(name = "otp_hash", nullable = false, length = 64)
+    @Column(name = "expected_role", length = 32)
+    private String expectedRole;
+
+    @Column(name = "otp_hash", nullable = false, length = 64, columnDefinition = "CHAR(64)")
     private String otpHash;
 
-    @Column(name = "otp_salt", nullable = false, length = 32)
+    @Column(name = "otp_salt", nullable = false, length = 32, columnDefinition = "CHAR(32)")
     private String otpSalt;
 
     @Column(name = "attempts", nullable = false)
@@ -55,10 +61,14 @@ public class OtpChallengeEntity {
     public void setId(Long id) { this.id = id; }
     public String getPhoneE164() { return phoneE164; }
     public void setPhoneE164(String phoneE164) { this.phoneE164 = phoneE164; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
     public String getRealm() { return realm; }
     public void setRealm(String realm) { this.realm = realm; }
     public String getPurpose() { return purpose; }
     public void setPurpose(String purpose) { this.purpose = purpose; }
+    public String getExpectedRole() { return expectedRole; }
+    public void setExpectedRole(String expectedRole) { this.expectedRole = expectedRole; }
     public String getOtpHash() { return otpHash; }
     public void setOtpHash(String otpHash) { this.otpHash = otpHash; }
     public String getOtpSalt() { return otpSalt; }

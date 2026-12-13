@@ -5,6 +5,7 @@ spring:
 app:
   otp:
     provider: ${APP_OTP_PROVIDER:disabled}
+    email-provider: ${APP_EMAIL_OTP_PROVIDER:smtp}
   security:
     demo-auth-enabled: false
   billing:

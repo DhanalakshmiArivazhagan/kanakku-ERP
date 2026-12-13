@@ -76,6 +76,8 @@ public class AppProperties {
         private String smsWebhookUrl = "";
         private String smsApiKey = "";
         private String smsSenderId = "KANAKU";
+        private String mailFrom = "";
+        private String emailProvider = "auto";
         public String getProvider() { return provider; }
         public void setProvider(String provider) { this.provider = provider; }
         public String getPepper() { return pepper; }
@@ -96,6 +98,10 @@ public class AppProperties {
         public void setSmsApiKey(String smsApiKey) { this.smsApiKey = smsApiKey; }
         public String getSmsSenderId() { return smsSenderId; }
         public void setSmsSenderId(String smsSenderId) { this.smsSenderId = smsSenderId; }
+        public String getMailFrom() { return mailFrom; }
+        public void setMailFrom(String mailFrom) { this.mailFrom = mailFrom; }
+        public String getEmailProvider() { return emailProvider; }
+        public void setEmailProvider(String emailProvider) { this.emailProvider = emailProvider; }
     }
 
     public static class Security {

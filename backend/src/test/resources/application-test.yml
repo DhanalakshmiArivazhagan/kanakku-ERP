@@ -22,6 +22,7 @@ app:
     name: kanakku_test_db
   otp:
     provider: test
+    email-provider: test
     pepper: test-only-otp-pepper-32-chars-minimum
   security:
     demo-auth-enabled: true

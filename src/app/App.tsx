@@ -1,10 +1,9 @@
 import "../styles/fonts.css";
-import { Link, RouterProvider } from "react-router";
+import { Link, RouterProvider, useNavigate } from "react-router";
 import { router } from "./routes";
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { homeCopy, readLanguage, saveLanguage, type Language } from "./lib/language";
 import { readWorkspace, writeWorkspace, restoreUserWorkspace, deactivateWorkspace, listUserWorkspaces, activateUserWorkspace, type SavedWorkspace } from "./lib/localData";
-import { isConfigured } from "./lib/supabase";
 import { AnimatePresence, motion } from "motion/react";
 import { Wrench, LogOut, Wallet } from "lucide-react";
 import { PayrollModule as Payroll } from "./components/PayrollModule";
@@ -20,6 +19,7 @@ import { BottomNav } from "./components/BottomNav";
 import { MaintenanceScreen } from "./components/MaintenanceScreen";
 import type { AppScreen, MainTab, Vessel, Trip, EquipmentPurchase } from "./components/types";
 import {
+  isBackendEnabled,
   restoreSession,
   loadVessels,
   saveVessel,
@@ -32,9 +32,11 @@ import {
   signOut,
   getSession,
   clearSession,
+  portalRouteForRoles,
 } from "./lib/db";
 
 export function CustomerApp() {
+  const navigate = useNavigate();
   const [language, setLanguage] = useState(readLanguage);
   const changeLanguage = (next: Language) => { saveLanguage(next); setLanguage(next); };
   const [saved] = useState(readWorkspace);
@@ -74,12 +76,12 @@ export function CustomerApp() {
     }
   };
   const cloudSave = async (operation: () => Promise<{ error: string | null }>) => {
-    if (!isConfigured) return;
+    if (!isBackendEnabled) return;
     try {
       const result = await operation();
-      if (result.error) setStorageError("Saved on this device. Cloud backup failed; do not clear browser data.");
+      if (result.error) setStorageError("Saved on this device. Backend sync failed; do not clear browser data.");
     } catch {
-      setStorageError("Saved on this device. Cloud backup is unavailable; do not clear browser data.");
+      setStorageError("Saved on this device. Backend sync is unavailable; do not clear browser data.");
     }
   };
   const handleTabChange = (nextTab: MainTab) => {
@@ -87,12 +89,58 @@ export function CustomerApp() {
     setTab(nextTab);
   };
 
-  // On splash done — try to restore existing session
+  // Restore existing OWNER session on /owner load or refresh
+  useEffect(() => {
+    let active = true;
+    restoreSession().then(async ok => {
+      if (!active) return;
+      if (!ok) {
+        navigate("/", { replace: true });
+        return;
+      }
+      const s = getSession();
+      if (!s?.roles?.includes("OWNER")) {
+        navigate(portalRouteForRoles(s?.roles), { replace: true });
+        return;
+      }
+      if (!vessel) {
+        const vessels = await loadVessels();
+        if (!active) return;
+        if (vessels.length > 0) {
+          const v = vessels[0];
+          setVessel(v);
+          const [fetchedTrips, fetchedEquip] = await Promise.all([
+            loadTrips(v.id),
+            loadEquipment(v.id),
+          ]);
+          if (!active) return;
+          setTrips(fetchedTrips);
+          setEquipmentPurchases(fetchedEquip);
+          persist({ vessel: v, trips: fetchedTrips, equipment: fetchedEquip, tab: "dashboard" });
+          setScreen("main");
+        } else {
+          setScreen("onboarding");
+        }
+      } else {
+        setScreen("main");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
+
   const handleSplashDone = async () => {
     setLoading(true);
     let ok = false;
-    try { ok = isConfigured && await restoreSession(); } catch { ok = false; }
+    try { ok = isBackendEnabled && await restoreSession(); } catch { ok = false; }
     if (ok) {
+      const s = getSession();
+      if (!s?.roles?.includes("OWNER")) {
+        navigate(portalRouteForRoles(s?.roles), { replace: true });
+        setLoading(false);
+        return;
+      }
       const vessels = await loadVessels();
       if (vessels.length > 0) {
         const v = vessels[0];
@@ -115,13 +163,17 @@ export function CustomerApp() {
   };
 
   const handleOnboardingComplete = async (v: Vessel) => {
-    if (!persist({ vessel: v, trips: [], equipment: [], tab: "dashboard" })) return;
-    setVessel(v);
+    let finalVessel = v;
+    if (isBackendEnabled && getSession()?.access_token) {
+      const res = await saveVessel(v);
+      if (res.saved) finalVessel = res.saved;
+    }
+    if (!persist({ vessel: finalVessel, trips: [], equipment: [], tab: "dashboard" })) return;
+    setVessel(finalVessel);
     setTrips([]);
     setEquipmentPurchases([]);
     setTab("dashboard");
     setScreen("main");
-    await cloudSave(() => saveVessel(v));
   };
   const handleLogin = async (userId: string, demo: boolean) => {
     let restored = restoreUserWorkspace(userId, demo);
@@ -176,18 +228,18 @@ export function CustomerApp() {
   const handleEquipmentChange = async (items: EquipmentPurchase[]) => {
     if (!workspace.current || !persist({ ...workspace.current, equipment: items })) return;
     setEquipmentPurchases(items);
-    if (vessel) await cloudSave(() => syncEquipment(items, vessel.id));
+    if (vessel) await cloudSave(() => syncEquipment(vessel.id, items));
   };
 
   const handleLogout = async () => {
     try { deactivateWorkspace(); } catch { setStorageError("Could not sign out safely: device storage is unavailable."); return; }
     workspace.current = null;
-    try { if (isConfigured) await signOut(); } catch {}
+    try { if (isBackendEnabled) await signOut(); } catch {}
     clearSession();
     setVessel(null);
     setTrips([]);
     setEquipmentPurchases([]);
-    setScreen("onboarding");
+    navigate("/", { replace: true });
   };
 
   const PhoneFrame = ({ children }: { children: React.ReactNode }) => (
@@ -235,7 +287,13 @@ export function CustomerApp() {
   if (screen === "onboarding") {
     return (
       <PhoneFrame>
-        <Onboarding onComplete={handleOnboardingComplete} onLogin={handleLogin} language={language} onLanguageChange={changeLanguage} />
+        <Onboarding
+          initialStep="setup"
+          onComplete={handleOnboardingComplete}
+          onLogin={handleLogin}
+          language={language}
+          onLanguageChange={changeLanguage}
+        />
       </PhoneFrame>
     );
   }
@@ -280,7 +338,7 @@ export function CustomerApp() {
 
           {/* Main content */}
           <div className="border-b border-white/10 bg-[#0D1E35] px-4 py-2 text-[10px] text-slate-300" role={storageError ? "alert" : "status"}>
-            {storageError || (isConfigured ? "Saved on this device · Cloud backup depends on connection." : "Saved on this browser · Cloud backup is not configured.")}
+            {storageError || (isBackendEnabled ? "Synced with KANAKU ERP server · Local backup active." : "Saved on this browser.")}
           </div>
           <button onClick={() => setShowRecovery(true)} className="border-b border-white/10 bg-[#0D1E35] px-4 py-2 text-left text-xs font-bold text-teal-300">Missing old data? Open saved vessels</button>
           <div className="flex-1" style={{ overflow: "hidden", position: "relative" }}>

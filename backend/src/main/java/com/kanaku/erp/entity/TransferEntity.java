@@ -27,7 +27,7 @@ public class TransferEntity {
     @Column(name = "boat_snapshot", length = 255)
     private String boatSnapshot;
 
-    @Column(name = "month", length = 7)
+    @Column(name = "month", length = 7, columnDefinition = "CHAR(7)")
     private String month;
 
     @Column(name = "transferred_at")

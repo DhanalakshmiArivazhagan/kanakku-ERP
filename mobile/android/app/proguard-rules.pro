@@ -1,0 +1,3 @@
+-keep class com.kanaku.erp.mobile.** { *; }
+-dontwarn javax.annotation.**
+-keepattributes *Annotation*

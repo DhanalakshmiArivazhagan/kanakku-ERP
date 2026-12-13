@@ -20,7 +20,7 @@ public class SalaryEntity {
     @Column(name = "legacy_uuid", unique = true, length = 64)
     private String legacyUuid;
 
-    @Column(name = "month", nullable = false, length = 7)
+    @Column(name = "month", nullable = false, length = 7, columnDefinition = "CHAR(7)")
     private String month;
 
     @Column(name = "mode", nullable = false, length = 16)

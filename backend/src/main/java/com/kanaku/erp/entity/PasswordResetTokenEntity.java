@@ -16,7 +16,7 @@ public class PasswordResetTokenEntity {
     @Column(name = "staff_id")
     private Long staffId;
 
-    @Column(name = "token_hash", nullable = false, unique = true, length = 64)
+    @Column(name = "token_hash", nullable = false, unique = true, length = 64, columnDefinition = "CHAR(64)")
     private String tokenHash;
 
     @Column(name = "expires_at", nullable = false)

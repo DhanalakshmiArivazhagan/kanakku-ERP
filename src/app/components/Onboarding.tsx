@@ -4,8 +4,7 @@ import { ChevronRight, ArrowLeft, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router";
 import { demoStaffRole, recordAudit } from "../lib/admin";
 import type { Vessel, VesselCategory } from "./types";
-import { sendOTP, verifyOTP, saveSession } from "../lib/db";
-import { isConfigured } from "../lib/supabase";
+import { sendOTP, verifyOTP, saveSession, isBackendEnabled } from "../lib/db";
 import { BrandLogo } from "./BrandLogo";
 import type { Language } from "../lib/language";
 
@@ -14,6 +13,7 @@ interface Props {
   onLogin: (userId: string, demo: boolean) => Promise<boolean>;
   language: Language;
   onLanguageChange: (language: Language) => void;
+  initialStep?: Step;
 }
 
 type Step = "language" | "login" | "otp" | "setup";
@@ -66,9 +66,9 @@ function BackButton({ onBack, lang }: { onBack: () => void; lang: Lang }) {
   );
 }
 
-export function Onboarding({ onComplete, onLogin, language, onLanguageChange }: Props) {
+export function Onboarding({ onComplete, onLogin, language, onLanguageChange, initialStep }: Props) {
   const navigate = useNavigate();
-  const [step, setStep] = useState<Step>("language");
+  const [step, setStep] = useState<Step>(initialStep ?? "setup");
   const [lang, setLang] = useState<Lang>(language);
   const [phone, setPhone] = useState("6383479548");
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
@@ -79,6 +79,7 @@ export function Onboarding({ onComplete, onLogin, language, onLanguageChange }: 
   const [sendingOtp, setSendingOtp] = useState(false);
   const [verifyingOtp, setVerifyingOtp] = useState(false);
   const [otpError, setOtpError] = useState("");
+  const [devOtpHint, setDevOtpHint] = useState("");
   const [resendCooldown, setResendCooldown] = useState(0);
 
   const handleOtpChange = (i: number, val: string) => {
@@ -97,33 +98,35 @@ export function Onboarding({ onComplete, onLogin, language, onLanguageChange }: 
 
   const handleSendOtp = async () => {
     setOtpError("");
+    setDevOtpHint("");
     const identifier = phone.trim().toLowerCase();
-    const staffRole = demoStaffRole(identifier);
-    if (staffRole) {
-      try {
-        recordAudit(staffRole, "Sandbox session opened", `${identifier} · ${staffRole === "owner" ? "Super admin" : "Developer"} preview via shared login`);
-        navigate("/staff", { state: { demoStaffEmail: identifier } });
-      } catch {
-        setOtpError("Could not open the demo admin session. Check browser storage and try again.");
+    if (identifier.includes("@")) {
+      const staffRole = demoStaffRole(identifier);
+      if (staffRole) {
+        try {
+          recordAudit(staffRole, "Staff login portal opened", `${identifier}`);
+        } catch { /* ignore local audit errors */ }
       }
+      navigate("/staff", { state: { staffEmail: identifier } });
       return;
     }
     if (!/^\d{10}$/.test(phone)) {
-      setOtpError("Use your 10-digit registered mobile number. Demo staff emails: admin@kanaku.com or developer@kanaku.com.");
+      setOtpError("Enter a valid 10-digit mobile number or staff email.");
       return;
     }
-    if (!isConfigured) {
-      if (phone.replace(/\D/g, "") !== "6383479548") { setOtpError("Demo login uses phone 6383479548. Real SMS login is not configured yet."); return; }
+    if (!isBackendEnabled) {
+      if (phone.replace(/\D/g, "") !== "6383479548") { setOtpError("Demo login uses phone 6383479548."); return; }
       setStep("otp");
       return;
     }
     setSendingOtp(true);
-    const { error } = await sendOTP(phone);
+    const { error, devOtp } = await sendOTP(phone);
     setSendingOtp(false);
     if (error) {
       setOtpError(error);
       return;
     }
+    if (devOtp) setDevOtpHint(`Test OTP: ${devOtp}`);
     setStep("otp");
     setResendCooldown(30);
     const timer = setInterval(() => {
@@ -137,7 +140,7 @@ export function Onboarding({ onComplete, onLogin, language, onLanguageChange }: 
   const handleVerifyOtp = async () => {
     const code = otp.join("");
     setOtpError("");
-    if (!isConfigured) {
+    if (!isBackendEnabled) {
       if (phone.replace(/\D/g, "") !== "6383479548" || code !== "000123") { setOtpError("Use demo phone 6383479548 and demo OTP 000123."); return; }
       setVerifyingOtp(true);
       try {
@@ -196,7 +199,7 @@ export function Onboarding({ onComplete, onLogin, language, onLanguageChange }: 
               <p style={{ color: "rgba(240,245,250,0.55)", fontSize: 13, marginBottom: 36, textAlign: "center" }}>
                 Choose your language · மொழி தேர்ந்தெடு · ഭാഷ തിരഞ്ഞെടുക്കുക
               </p>
-              {!isConfigured && (
+              {!isBackendEnabled && (
                 <div className="mb-4 px-4 py-2 rounded-xl w-full max-w-xs text-center"
                   style={{ background: "rgba(255,209,102,0.1)", border: "1px solid rgba(255,209,102,0.3)" }}>
                   <p style={{ color: GOLD, fontSize: 11, fontWeight: 700 }}>DEMO LOGIN · 6383479548 · OTP 000123<br />Same-browser saved data only. Not secure SMS authentication.</p>
